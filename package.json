@@ -1,0 +1,29 @@
+{
+  "name": "mac-app-driver",
+  "version": "1.0.0",
+  "description": "Drive Mac apps that have no accessibility tree, and your iPhone through iPhone Mirroring, by reading the window with Vision OCR and clicking the words. Press Escape to take the Mac back.",
+  "type": "module",
+  "bin": {
+    "mac-app": "bin/mac-app.mjs",
+    "iphone": "bin/iphone.mjs"
+  },
+  "exports": {
+    "./iphone": "./lib/IphoneSurface.mjs",
+    "./escape": "./lib/escape.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": ["bin", "lib", "swift", "tools", "README.md", "LICENSE"],
+  "os": ["darwin"],
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": ["macos", "automation", "ocr", "vision", "iphone-mirroring", "accessibility", "ai-agent", "computer-use", "cli"],
+  "author": "Jeffrey Dick",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/jeffrey-nz/mac-app-driver.git" },
+  "homepage": "https://github.com/jeffrey-nz/mac-app-driver#readme",
+  "bugs": { "url": "https://github.com/jeffrey-nz/mac-app-driver/issues" }
+}
