@@ -15,7 +15,7 @@
   "files": ["bin", "lib", "swift", "tools", "README.md", "LICENSE"],
   "os": ["darwin"],
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test"
   },
   "engines": {
     "node": ">=20"
