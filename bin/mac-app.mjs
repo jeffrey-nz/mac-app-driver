@@ -46,11 +46,9 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { armEscape } from '../lib/escape.mjs';
+import { runSwift } from '../lib/swift.mjs';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SWIFT = path.join(HERE, '..', 'swift');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'desktop-'));
 
 const sh = (cmd, args, opts = {}) =>
@@ -61,7 +59,7 @@ const sleep = (ms) => execFileSync('/bin/sleep', [String(ms / 1000)]);
 // ── the window ────────────────────────────────────────────────────────────────
 
 function windows() {
-  return JSON.parse(sh('swift', [path.join(SWIFT, 'window-list.swift')]));
+  return JSON.parse(runSwift('window-list', []));
 }
 
 /**
@@ -104,7 +102,7 @@ function look(app, keepShot, wantName) {
   // The capture is the window alone, so its width over the window's width IS the scale.
   const [iw, ih] = pngSize(png);
   const scale = iw / win.w;
-  const raw = JSON.parse(sh('swift', [path.join(SWIFT, 'ocr.swift'), png]));
+  const raw = JSON.parse(runSwift('ocr', [png]));
   const items = raw.map((o) => {
     const x = win.x + o.x / scale;
     const y = win.y + o.y / scale;
@@ -183,7 +181,7 @@ function clickAt(x, y, double) {
   armEscape();   // Escape stops this command: the person gets the Mac back
   // Move, settle, then press. Electron needs the hover; see the header.
   const a = double ? ['double', String(Math.round(x)), String(Math.round(y))] : [String(Math.round(x)), String(Math.round(y))];
-  sh('swift', [path.join(SWIFT, 'click.swift'), ...a]);
+  runSwift('click', a);
 }
 
 function typeText(text) {
@@ -218,7 +216,7 @@ function pressKey(spec) {
 
 function scroll(dir, clicks) {
   armEscape();   // Escape stops this command: the person gets the Mac back
-  sh('swift', [path.join(SWIFT, 'click.swift'), 'scroll', dir, String(clicks)]);
+  runSwift('click', ['scroll', dir, String(clicks)]);
 }
 
 // ── the commands ──────────────────────────────────────────────────────────────
@@ -335,7 +333,7 @@ function main() {
         const over = matches(r.items, argv[atAt + 1])[0];
         if (over) { px = over.cx; py = over.cy; }
       }
-      sh('swift', [path.join(SWIFT, 'click.swift'), 'move', String(Math.round(px)), String(Math.round(py))]);
+      runSwift('click', ['move', String(Math.round(px)), String(Math.round(py))]);
       scroll('down', 4);
       sleep(500);
     }
@@ -417,7 +415,7 @@ function main() {
       py = over.cy;
       console.log(`  over "${over.text}" at ${Math.round(px)},${Math.round(py)}`);
     }
-    sh('swift', [path.join(SWIFT, 'click.swift'), 'move', String(Math.round(px)), String(Math.round(py))]);
+    runSwift('click', ['move', String(Math.round(px)), String(Math.round(py))]);
     scroll(dir, clicks);
     console.log(`  scrolled ${dir} ${clicks}`);
     return true;
