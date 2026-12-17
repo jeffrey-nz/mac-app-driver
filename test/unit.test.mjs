@@ -86,6 +86,20 @@ test('--help describes each command and runs nothing', () => {
   }
 });
 
+test('Escape-to-stop finds its Swift watcher and starts it', { skip: process.platform === 'win32' && 'needs sh' }, () => {
+  // Off a Mac the watcher is never started, so pretend to be one and stand in a fake swiftc
+  // that "compiles" escwatch.swift into a script that just waits on stdin, as the real one does.
+  const fake = fs.mkdtempSync(path.join(tmp, 'swiftc-'));
+  fs.writeFileSync(path.join(fake, 'swiftc'), '#!/bin/sh\nwhile [ "$1" != "-o" ]; do shift; done\nprintf \'#!/bin/sh\\ncat >/dev/null\\n\' > "$2" && chmod +x "$2"\n', { mode: 0o755 });
+  const probe = "Object.defineProperty(process, 'platform', { value: 'darwin' });"
+    + `const { armEscape } = await import(${JSON.stringify(path.join(root, 'lib', 'escape.mjs'))});`
+    + 'console.log(armEscape().on ? "ARMED" : "OFF");';
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', probe], { encoding: 'utf8',
+    env: { ...process.env, HOME: fake, PATH: `${fake}${path.delimiter}${process.env.PATH}`, MAC_APP_NO_ESCAPE: '' } });
+  assert.doesNotMatch(r.stderr, /unavailable/, r.stderr);
+  assert.match(r.stdout, /ARMED/);
+});
+
 test('every Swift helper compiles', { skip: process.platform !== 'darwin' && 'macOS only', timeout: 300000 }, () => {
   for (const f of fs.readdirSync(path.join(root, 'swift'))) {
     const r = spawnSync('swiftc', ['-O', '-o', path.join(tmp, f.replace('.swift', '')), path.join(root, 'swift', f)], { encoding: 'utf8' });
