@@ -100,6 +100,19 @@ test('Escape-to-stop finds its Swift watcher and starts it', { skip: process.pla
   assert.match(r.stdout, /ARMED/);
 });
 
+test('a Swift helper is compiled once and then run from the cache', { skip: process.platform === 'win32' && 'needs sh' }, () => {
+  // A stand-in swiftc that counts its runs and "compiles" a helper into a script echoing its args.
+  const fake = fs.mkdtempSync(path.join(tmp, 'swiftc-cache-'));
+  fs.writeFileSync(path.join(fake, 'swiftc'), '#!/bin/sh\necho x >> "$HOME/compiled"\nwhile [ "$1" != "-o" ]; do shift; done\nprintf \'#!/bin/sh\\necho "ran $*"\\n\' > "$2" && chmod +x "$2"\n', { mode: 0o755 });
+  const probe = `const { runSwift } = await import(${JSON.stringify(path.join(root, 'lib', 'swift.mjs'))});`
+    + "process.stdout.write(runSwift('click', ['move', '1', '2']) + runSwift('click', ['3', '4']));";
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', probe], { encoding: 'utf8',
+    env: { ...process.env, HOME: fake, PATH: `${fake}${path.delimiter}${process.env.PATH}` } });
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout, 'ran move 1 2\nran 3 4\n');
+  assert.strictEqual(fs.readFileSync(path.join(fake, 'compiled'), 'utf8'), 'x\n', 'compiled once, not on every call');
+});
+
 test('every Swift helper compiles', { skip: process.platform !== 'darwin' && 'macOS only', timeout: 300000 }, () => {
   for (const f of fs.readdirSync(path.join(root, 'swift'))) {
     const r = spawnSync('swiftc', ['-O', '-o', path.join(tmp, f.replace('.swift', '')), path.join(root, 'swift', f)], { encoding: 'utf8' });
